@@ -1,46 +1,28 @@
-# acf autocorrect-fail clerk - u-zeroxfive-funniest-autocorrect-fail-ddf82154
-# round 1127-1122: ledger-in/ledger-out for the one-line autocorrect entry.
-import json, os, pathlib
+"""r44 acf entry forwarder: one autocorrect-fail line, cap 199."""
 
-CEILING = 200
-DESK = pathlib.Path(__file__).resolve().parent
-FLOW = {"read": False, "vet": False, "file": False}
+import json
+import os
+from pathlib import Path
 
-
-def read():
-    t = (DESK / "entry.txt").read_text(encoding="utf-8").strip()
-    FLOW["read"] = True
-    return t
+SLUG = "u-zeroxfive-funniest-autocorrect-fail-ddf82154"
+CEIL = 199
 
 
-def vet(t):
-    if not t:
-        raise ValueError("empty line")
-    if len(t) > CEILING:
-        raise ValueError("line is %d > %d" % (len(t), CEILING))
-    FLOW["vet"] = True
-    return t
-
-
-def file(t):
-    out = pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    out.mkdir(parents=True, exist_ok=True)
-    shelf = out / "entry.txt"
-    shelf.write_text(t + "\n", encoding="utf-8", newline="\n")
-    FLOW["file"] = True
-    return shelf
-
-
-def main():
+def forward():
     try:
-        shelf = file(vet(read()))
-    except ValueError as oops:
-        print(json.dumps({"ok": False, "flow": FLOW, "why": str(oops)}))
-        return 1
-    print(json.dumps({"ok": True, "flow": FLOW, "shelf": str(shelf),
-                      "bounty": "u-zeroxfive-funniest-autocorrect-fail-ddf82154",
-                      "kind": "autocorrect fail", "round": "1127-1122"}))
-    return 0
+        line = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+        if not (1 <= len(line) <= CEIL):
+            raise ValueError(f"length {len(line)} outside 1..{CEIL}")
+        dest = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "entry.txt").write_bytes((line + "\n").encode("utf-8"))
+    except Exception as err:
+        print(json.dumps({"fine": False, "why_not": str(err), "slug": SLUG}))
+        raise SystemExit(2)
+    print(json.dumps({"fine": True, "len": len(line), "dest": dest.name, "slug": SLUG}))
 
 
-raise SystemExit(main())
+forward()
+
+STAMP = "r44-acf"
+print(json.dumps({"stamp": STAMP, "final": True}))
