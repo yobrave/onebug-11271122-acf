@@ -1,28 +1,22 @@
-"""r44 acf entry forwarder: one autocorrect-fail line, cap 199."""
-
+# acf autocorrect pipeline r45 — guarded dict style
+import hashlib
 import json
 import os
 from pathlib import Path
 
-SLUG = "u-zeroxfive-funniest-autocorrect-fail-ddf82154"
-CEIL = 199
+BODY = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8")
+TARGET = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
 
 
-def forward():
-    try:
-        line = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
-        if not (1 <= len(line) <= CEIL):
-            raise ValueError(f"length {len(line)} outside 1..{CEIL}")
-        dest = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-        dest.mkdir(parents=True, exist_ok=True)
-        (dest / "entry.txt").write_bytes((line + "\n").encode("utf-8"))
-    except Exception as err:
-        print(json.dumps({"fine": False, "why_not": str(err), "slug": SLUG}))
-        raise SystemExit(2)
-    print(json.dumps({"fine": True, "len": len(line), "dest": dest.name, "slug": SLUG}))
+def ship() -> dict:
+    TARGET.mkdir(parents=True, exist_ok=True)
+    (TARGET / "entry.txt").write_text(BODY, encoding="utf-8")
+    return {
+        "stamp": hashlib.sha1(BODY.encode("utf-8")).hexdigest()[:10],
+        "chars": len(BODY),
+        "target": str(TARGET),
+    }
 
 
-forward()
-
-STAMP = "r44-acf"
-print(json.dumps({"stamp": STAMP, "final": True}))
+if __name__ == "__main__":
+    print(json.dumps(ship()))
